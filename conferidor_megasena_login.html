@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conferidor Mega-Sena</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#17231c;background:#f3f7f4}
+*{box-sizing:border-box}body{margin:0;padding:20px}.app{max-width:900px;margin:auto}
+header,.panel{background:white;border:1px solid #dce8df;border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 2px 8px #183c2510}
+h1{margin:0 0 4px;font-size:1.8rem}h2{font-size:1.15rem;margin:0 0 12px}.muted{color:#65766b;font-size:.9rem}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}.stat{background:#f1f6f2;border-radius:12px;padding:12px}.stat b{display:block;font-size:1.5rem}
+label{display:block;font-weight:650;margin:10px 0 6px}input,select,button{font:inherit}input[type=text]{width:100%;padding:12px;border:1px solid #cbd9ce;border-radius:10px}
+button{border:0;border-radius:10px;padding:11px 15px;background:#16834a;color:white;font-weight:700;cursor:pointer}button.secondary{background:#e8f0ea;color:#245237}button.danger{background:#fff0ef;color:#a52e27}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.error{color:#b42318;font-size:.9rem;margin-top:8px}.success{color:#16834a}
+.balls{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.ball{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#edf2ee;font-weight:750;font-size:.88rem}.ball.hit{background:#16834a;color:white}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.filters button{background:#e8f0ea;color:#245237}.filters button.active{background:#16834a;color:white}
+.result{border:1px solid #dce8df;border-radius:12px;padding:13px;margin:10px 0}.resulthead{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.tag{font-size:.78rem;background:#edf2ee;padding:5px 9px;border-radius:20px}.tag.prize{background:#dff4e5;color:#126536;font-weight:750}.tag.quadra{background:#fff3d8;color:#805600}
+.result small{color:#65766b}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.summary div{text-align:center;background:#f1f6f2;padding:10px;border-radius:10px}.summary b{display:block;font-size:1.35rem}
+.extra-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+textarea{width:100%;padding:12px;border:1px solid #cbd9ce;border-radius:10px;font:inherit;resize:vertical} .comment{width:100%;margin-top:9px}.comment-actions{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}.comment-actions button{padding:7px 10px;font-size:.85rem} .comment-text{font-size:.88rem;color:#43594a;margin-top:7px;white-space:pre-wrap} 
+footer{color:#65766b;font-size:.82rem;text-align:center;padding:10px}
+[hidden]{display:none!important}
+.login-wrap{max-width:430px;margin:8vh auto 0}
+.login-card{background:white;border:1px solid #dce8df;border-radius:18px;padding:24px;box-shadow:0 8px 30px #183c2512}
+.login-card h1{text-align:center;margin-bottom:6px}
+.login-card .muted{text-align:center}
+.login-card input{width:100%;padding:12px;border:1px solid #cbd9ce;border-radius:10px}
+.login-card button{width:100%;margin-top:14px}
+.login-error{color:#b42318;font-size:.9rem;margin-top:10px;text-align:center}
+.logout{float:right;background:#e8f0ea;color:#245237;padding:7px 10px;font-size:.85rem}
+@media(max-width:560px){body{padding:10px}.stats{gap:6px}.stat{padding:9px}.summary{grid-template-columns:repeat(2,1fr)}.ball{width:33px;height:33px}}
+</style>
+</head>
+<body>
+<section id="loginScreen" class="login-wrap">
+  <div class="login-card">
+    <h1>🍀 Conferidor Mega-Sena</h1>
+    <p class="muted">Entre com seu usuário e senha para abrir seus jogos.</p>
+    <form id="loginForm">
+      <label for="loginUser">Usuário</label>
+      <input id="loginUser" type="text" autocomplete="username" placeholder="Digite seu usuário" required>
+      <label for="loginPassword">Senha</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Digite sua senha" required>
+      <button type="submit">Entrar</button>
+      <div id="loginError" class="login-error" aria-live="polite"></div>
+    </form>
+    <p class="muted" style="font-size:.78rem;margin-top:16px">Tela de entrada visual. Não protege os dados publicados no GitHub Pages.</p>
+  </div>
+</section>
+
+<div class="app" id="mainApp" hidden>
+<header>
+  <button type="button" class="logout" id="logout">Sair</button>
+  <h1>🍀 Conferidor Mega-Sena</h1>
+  <div class="muted">29 jogos originais dos bolões (7 dezenas cada) + jogos extras individuais (6 dezenas), salvos automaticamente neste navegador.</div>
+  <div class="stats">
+    <div class="stat"><b id="totalGames">29</b><span class="muted">Jogos cadastrados</span></div>
+    <div class="stat"><b>3</b><span class="muted">Bolões originais</span></div>
+    <div class="stat"><b id="prizeCount">—</b><span class="muted">Jogos premiados (4+)</span></div>
+  </div>
+</header>
+
+<section class="panel">
+  <h2>1. Dezenas sorteadas</h2>
+  <div class="muted">Para o sorteio e para cada jogo extra, informe seis dezenas diferentes, de 01 a 60. Os jogos dos bolões originais têm sete dezenas.</div>
+  <label for="draw">Resultado do sorteio</label>
+  <input id="draw" type="text" inputmode="numeric" placeholder="Ex.: 05 12 23 34 45 60">
+  <div class="actions"><button id="check">Conferir jogos</button><button class="secondary" id="clear">Limpar sorteio</button></div>
+  <div id="drawError" class="error"></div>
+  <div id="drawBalls" class="balls"></div>
+  <div id="summary"></div>
+</section>
+
+<section class="panel">
+  <h2>2. Adicionar jogos extras</h2>
+  <div class="muted">Cada jogo extra deve ter seis dezenas. Para cadastrar vários de uma vez, coloque um jogo por linha. Separe as dezenas por espaço, vírgula ou ponto e vírgula.</div>
+  <label for="newGames">Um ou vários jogos</label>
+  <textarea id="newGames" rows="4" placeholder="01 15 22 33 44 60&#10;02 11 18 27 39 55&#10;04 09 20 31 42 58"></textarea>
+  <div class="actions"><button id="add">＋ Adicionar jogos</button></div>
+  <div id="addError" class="error"></div>
+  <div id="saveStatus" class="muted" aria-live="polite">O salvamento automático está ativado.</div>
+</section>
+
+<section class="panel">
+  <h2>3. Jogos cadastrados</h2>
+  <div class="filters" id="filters">
+    <button class="active" data-filter="TODOS">Todos</button>
+    <button data-filter="BOLÃO 1">Bolão 1</button>
+    <button data-filter="BOLÃO 2">Bolão 2</button>
+    <button data-filter="BOLÃO 3">Bolão 3</button>
+    <button data-filter="EXTRAS">Jogos extras</button>
+  </div>
+  <div class="muted" id="sortHint">Informe o sorteio para ordenar pelos acertos.</div>
+  <div id="gameList"></div>
+</section>
+<footer>Jogos, comentários e exclusões são salvos no armazenamento local deste navegador e dispositivo. Para privacidade real, o site precisa de autenticação no servidor; o GitHub Pages sozinho não protege os dados.</footer>
+</div>
+<script>
+const original = [
+["BOLÃO 1",[9,14,23,24,48,53,60]],["BOLÃO 1",[10,17,18,29,30,57,59]],
+["BOLÃO 1",[1,7,23,27,36,45,57]],["BOLÃO 1",[8,12,21,24,39,45,51]],
+["BOLÃO 1",[11,13,18,36,43,51,53]],["BOLÃO 1",[3,9,10,26,31,41,48]],
+["BOLÃO 1",[9,22,26,28,34,37,42]],["BOLÃO 1",[13,16,20,28,40,55,58]],
+["BOLÃO 1",[3,6,29,31,37,53,59]],["BOLÃO 1",[13,31,33,39,42,47,54]],
+["BOLÃO 2",[12,18,20,33,35,42,49]],["BOLÃO 2",[2,7,11,15,19,21,57]],
+["BOLÃO 2",[2,11,14,27,29,31,60]],["BOLÃO 2",[37,46,47,49,50,52,59]],
+["BOLÃO 2",[4,8,23,25,34,44,45]],["BOLÃO 2",[13,21,23,33,36,37,38]],
+["BOLÃO 2",[5,10,13,23,31,49,57]],["BOLÃO 2",[3,6,17,24,26,28,52]],
+["BOLÃO 2",[1,5,7,10,27,33,59]],["BOLÃO 3",[5,18,22,23,44,52,55]],
+["BOLÃO 3",[12,18,21,31,32,46,52]],["BOLÃO 3",[2,4,29,34,51,58,60]],
+["BOLÃO 3",[6,28,35,43,44,50,54]],["BOLÃO 3",[14,16,17,29,36,56,60]],
+["BOLÃO 3",[1,8,18,20,23,35,39]],["BOLÃO 3",[8,38,42,44,45,47,58]],
+["BOLÃO 3",[4,12,24,30,33,38,41]],["BOLÃO 3",[5,8,24,31,35,53,54]],
+["BOLÃO 3",[5,10,15,28,37,48,59]]
+].map((x,i)=>({id:i+1,group:x[0],nums:x[1]}));
+
+// Altere estas duas constantes para escolher seu usuário e sua senha.
+const LOGIN_USER = "admin";
+const LOGIN_PASS = "mega2026";
+const LOGIN_SESSION_KEY = "conferidor-megasena-login-ok";
+
+const STORAGE_KEY = "conferidor-megasena-dados-v2";
+const LEGACY_KEY = "conferidor-megasena-extras-v1";
+let extras = [];
+let deletedOriginal = [];
+let comments = {};
+let drawn = [];
+let filter = "TODOS";
+
+function loadData(){
+  try{
+    let data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    if(!data){
+      const old = JSON.parse(localStorage.getItem(LEGACY_KEY) || "[]");
+      data = {extras:Array.isArray(old)?old:[],deletedOriginal:[],comments:{}};
+    }
+    extras = (Array.isArray(data.extras)?data.extras:[]).filter(g=>g && Array.isArray(g.nums) && g.nums.length===6 && g.nums.every(n=>Number.isInteger(n)&&n>=1&&n<=60)&&new Set(g.nums).size===6).map((g,i)=>({id:String(g.id||("extra-"+(i+1))),group:"EXTRA",nums:g.nums.slice().sort((a,b)=>a-b),comment:String(g.comment||"")}));
+    deletedOriginal = Array.isArray(data.deletedOriginal)?data.deletedOriginal:[];
+    comments = data.comments && typeof data.comments==="object"?data.comments:{};
+  }catch(e){extras=[];deletedOriginal=[];comments={};}
+}
+function saveData(){
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify({extras,deletedOriginal,comments}));
+    document.getElementById("saveStatus").textContent="✓ Alterações salvas automaticamente neste navegador.";
+  }catch(e){
+    document.getElementById("saveStatus").textContent="Não foi possível salvar. Verifique as permissões/armazenamento do navegador.";
+  }
+}
+function parseInput(value){return value.trim().split(/[\s,;.-]+/).filter(Boolean).map(Number)}
+function validNumbers(nums,count){return nums.length===count && nums.every(n=>Number.isInteger(n)&&n>=1&&n<=60)&&new Set(nums).size===count}
+function allGames(){return [...original.filter(g=>!deletedOriginal.includes(g.id)).map(g=>({...g,comment:comments["original-"+g.id]||""})),...extras.map((g,i)=>({...g,displayId:i+1,comment:g.comment||""}))]}
+function hits(g){return drawn.length===6?g.nums.filter(n=>drawn.includes(n)):[]}
+function ball(n,hit){return `<span class="ball ${hit?"hit":""}">${String(n).padStart(2,"0")}</span>`}
+function render(){
+  const games=allGames();
+  const results=games.map(g=>({...g,count:hits(g).length,matched:hits(g)}));
+  const filtered=results.filter(g=>filter==="TODOS"||g.group===filter);
+  if(drawn.length===6) filtered.sort((a,b)=>b.count-a.count||a.id-b.id);
+  document.getElementById("totalGames").textContent=games.length;
+  document.getElementById("prizeCount").textContent=drawn.length===6?results.filter(g=>g.count>=4).length:"—";
+  document.getElementById("sortHint").textContent=drawn.length===6?"Resultados ordenados por quantidade de acertos.":"Informe o sorteio para ordenar pelos acertos.";
+  document.getElementById("drawBalls").innerHTML=drawn.length===6?`<div class="muted">Dezenas sorteadas:</div>${[...drawn].sort((a,b)=>a-b).map(n=>ball(n,false)).join("")}`:"";
+  document.getElementById("summary").innerHTML=drawn.length===6?`<div class="summary">
+    <div><b>${results.filter(g=>g.count===3).length}</b><span class="muted">3 acertos</span></div>
+    <div><b>${results.filter(g=>g.count===4).length}</b><span class="muted">Quadras</span></div>
+    <div><b>${results.filter(g=>g.count===5).length}</b><span class="muted">Quinas</span></div>
+    <div><b>${results.filter(g=>g.count===6).length}</b><span class="muted">Senas</span></div>
+  </div><p class="muted">A Mega-Sena premia a partir de 4 acertos.</p>`:"";
+  document.getElementById("gameList").innerHTML=filtered.map(g=>{
+    const name=g.group==="EXTRA"?`Jogo extra ${g.displayId}`:`Jogo ${String(g.id).padStart(2,"0")}`;
+    const tag=drawn.length===6?`<span class="tag ${g.count>=4?"prize":g.count===3?"quadra":""}">${g.count} ${g.count===1?"acerto":"acertos"}</span>`:"";
+    const group=g.group==="EXTRA"?"JOGOS EXTRAS":g.group;
+    const matched=g.matched.length?`<div class="muted success">Acertadas: ${g.matched.map(n=>String(n).padStart(2,"0")).join(" · ")}</div>`:"";
+    const remove=g.group==="EXTRA"?`<button class="danger" data-remove-extra="${g.id}" title="Excluir jogo extra">Excluir</button>`:`<button class="danger" data-remove-original="${g.id}" title="Remover jogo inicial">Remover</button>`;
+    const key=g.group==="EXTRA"?`extra-${g.id}`:`original-${g.id}`;
+    return `<article class="result"><div class="resulthead"><strong>${name}</strong><span class="tag">${group}</span>${tag}${remove}</div><div class="balls">${g.nums.map(n=>ball(n,drawn.includes(n))).join("")}</div>${matched}<textarea class="comment" rows="2" data-comment-input="${key}" placeholder="Comentário: com quem fez este jogo, observações...">${escapeHtml(g.comment)}</textarea><div class="comment-actions"><button class="secondary" data-save-comment="${key}">Salvar comentário</button>${g.comment?'<span class="muted">Comentário cadastrado</span>':''}</div></article>`;
+  }).join("") || '<p class="muted">Nenhum jogo nesta categoria ainda.</p>';
+  document.querySelectorAll("[data-remove-extra]").forEach(btn=>btn.addEventListener("click",()=>{
+    if(confirm("Deseja excluir este jogo extra?")){extras=extras.filter(g=>String(g.id)!==btn.dataset.removeExtra);saveData();render();}
+  }));
+  document.querySelectorAll("[data-remove-original]").forEach(btn=>btn.addEventListener("click",()=>{
+    if(confirm("Deseja remover este jogo original da lista? Esta ação pode ser desfeita apenas restaurando os dados originais do aplicativo.")){deletedOriginal.push(Number(btn.dataset.removeOriginal));saveData();render();}
+  }));
+  document.querySelectorAll("[data-save-comment]").forEach(btn=>btn.addEventListener("click",()=>{
+    const key=btn.dataset.saveComment;
+    const value=document.querySelector(`[data-comment-input="${key}"]`).value.trim();
+    if(key.startsWith("extra-")){const id=key.slice(6);const game=extras.find(g=>String(g.id)===id);if(game)game.comment=value;}
+    else comments[key]=value;
+    saveData();render();
+  }));
+}
+document.getElementById("check").addEventListener("click",()=>{
+  const nums=parseInput(document.getElementById("draw").value);
+  if(!validNumbers(nums,6)){document.getElementById("drawError").textContent="Informe exatamente 6 dezenas diferentes, entre 01 e 60.";return;}
+  drawn=nums;document.getElementById("drawError").textContent="";render();
+});
+document.getElementById("clear").addEventListener("click",()=>{
+  drawn=[];document.getElementById("draw").value="";document.getElementById("drawError").textContent="";render();
+});
+document.getElementById("add").addEventListener("click",()=>{
+  const raw=document.getElementById("newGames").value.trim();
+  const lines=raw.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  if(!lines.length){document.getElementById("addError").textContent="Digite pelo menos um jogo.";return;}
+  const parsed=lines.map(line=>parseInput(line));
+  const invalid=parsed.findIndex(nums=>!validNumbers(nums,6));
+  if(invalid!==-1){document.getElementById("addError").textContent=`A linha ${invalid+1} precisa ter exatamente 6 dezenas diferentes, de 01 a 60. Nenhum jogo foi adicionado.`;return;}
+  parsed.forEach(nums=>extras.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),group:"EXTRA",nums:nums.sort((a,b)=>a-b),comment:""}));
+  saveData();document.getElementById("newGames").value="";document.getElementById("addError").textContent=`${parsed.length} jogo(s) extra(s) adicionado(s) com sucesso.`;
+  filter="EXTRAS";setActiveFilter();render();
+});
+function setActiveFilter(){document.querySelectorAll("#filters button").forEach(b=>b.classList.toggle("active",b.dataset.filter===filter))}
+document.getElementById("filters").addEventListener("click",e=>{
+  const btn=e.target.closest("button[data-filter]");if(!btn)return;filter=btn.dataset.filter;setActiveFilter();render();
+});
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function showApp(){
+  document.getElementById("loginScreen").hidden = true;
+  document.getElementById("mainApp").hidden = false;
+  loadData();
+  render();
+}
+document.getElementById("loginForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  const user=document.getElementById("loginUser").value.trim();
+  const pass=document.getElementById("loginPassword").value;
+  if(user===LOGIN_USER && pass===LOGIN_PASS){
+    sessionStorage.setItem(LOGIN_SESSION_KEY,"1");
+    document.getElementById("loginError").textContent="";
+    showApp();
+  }else{
+    document.getElementById("loginError").textContent="Usuário ou senha incorretos.";
+  }
+});
+document.getElementById("logout").addEventListener("click",()=>{
+  sessionStorage.removeItem(LOGIN_SESSION_KEY);
+  document.getElementById("mainApp").hidden=true;
+  document.getElementById("loginScreen").hidden=false;
+  document.getElementById("loginPassword").value="";
+});
+if(sessionStorage.getItem(LOGIN_SESSION_KEY)==="1"){
+  showApp();
+}
+</script>
+</body>
+</html>
